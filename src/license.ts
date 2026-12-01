@@ -170,7 +170,7 @@ export async function verifyAdminToken(hash: string): Promise<boolean> {
   const [ip, expStr, sig] = parts;
   const exp = Number(expStr);
   if (!ip || !Number.isFinite(exp) || Date.now() > exp) return false;
-  const expected = base32(hmacSha256(appSecret(), utf8(`admin-v1|${ip}|${expStr}`)), 16);
+  const expected = base32(hmacSha256(utf8(appSecret()), utf8(`admin-v1|${ip}|${expStr}`)), 16);
   if (sig !== expected) return false;
   try {
     const r = await fetch('https://api.ipify.org?format=json', { cache: 'no-store' });
@@ -186,7 +186,7 @@ const ADMIN_PASS_HASH = 'ZFRCQQPTY2CTBEXZH04D6N7D';
 const ADMIN_SS = 'an-admin-session.v1';
 
 export function verifyAdminPassword(password: string): boolean {
-  const sig = base32(hmacSha256(appSecret(), utf8(`admin-pass-v1|${(password || '').trim()}`)), 24);
+  const sig = base32(hmacSha256(utf8(appSecret()), utf8(`admin-pass-v1|${(password || '').trim()}`)), 24);
   if (sig !== ADMIN_PASS_HASH) return false;
   try { sessionStorage.setItem(ADMIN_SS, '1'); } catch { /* ignore */ }
   return true;
