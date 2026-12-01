@@ -6,7 +6,7 @@ import type { Item } from './data';
 
 export const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
-const PACK_LS = 'an-voice.v1';
+const PACK_LS = 'an-voice.v3';
 
 /** Which clip keys each pack actually ships (filled by warmAudioIndexes). */
 const packKeys = new Map<string, Set<string>>();

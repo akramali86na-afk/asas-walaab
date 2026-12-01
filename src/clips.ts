@@ -191,10 +191,11 @@ export const CLIP_KEYS = [
 const BASE = import.meta.env.BASE_URL;
 export type VoicePack = { id: string; label: string; base: string };
 export const VOICE_PACKS: VoicePack[] = [
-  { id: 'v2', label: 'الصوت الجديد', base: 'audio/clips-v2/' },
-  { id: 'v1', label: 'الصوت الأصلي', base: 'audio/clips-v1/' },
+  { id: 'v3', label: 'الصوت الواضح (مصري + إنجليزي)', base: 'audio/clips-v3/' },
+  { id: 'v2', label: 'الصوت السابق (v2)', base: 'audio/clips-v2/' },
+  { id: 'v1', label: 'الصوت الأصلي (v1)', base: 'audio/clips-v1/' },
 ];
-export const DEFAULT_PACK = 'v2';
+export const DEFAULT_PACK = 'v3';
 export const clipUrl = (key: string, pack: string) => {
   const p = VOICE_PACKS.find((x) => x.id === pack) || VOICE_PACKS.find((x) => x.id === DEFAULT_PACK)!;
   return BASE + p.base + key + '.mp3';
