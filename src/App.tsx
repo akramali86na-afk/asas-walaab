@@ -7,7 +7,10 @@ import {
   canSpeak, say, speakClips, safeClips, sayItem, sayQ, playSurahAyah, preload,
   getPack, setPack, unlockAudio, OK_LINES, NO_LINES, randOf, Handle, warmAudioIndexes,
 } from './player';
-import { loadActivation, maskedPhone, clearActivation, verifyAdminToken } from './license';
+import {
+  loadActivation, maskedPhone, clearActivation, verifyAdminToken,
+  verifyAdminPassword, hasAdminSession, isMobileDevice,
+} from './license';
 import { Logo, Activation, DeviceBar } from './Activation';
 import { PRODUCT, BRAND, TRAINER, TAGLINE, WHATSAPP_URL } from './config';
 import brandImg from './photos/brand.jpg';
@@ -324,13 +327,56 @@ function SoundTest() {
   );
 }
 
-function Settings({ phone, stars, setStars, memos, setMemos, onClose }: { phone: string; stars: number; setStars: (n: number) => void; memos: number[]; setMemos: (v: number[]) => void; onClose: () => void }) {
+function DesktopGate({ onUnlock }: { onUnlock: () => void }) {
+  const [pw, setPw] = useState('');
+  const [err, setErr] = useState('');
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (verifyAdminPassword(pw)) { setErr(''); onUnlock(); }
+    else setErr('كلمة مرور الإدارة غير صحيحة');
+  };
+  return (
+    <div className="an-land" style={{ paddingTop: 28 }}>
+      <Sky />
+      <div className="an-top">
+        <Logo size={44} />
+        <div className="an-top-txt"><b>{PRODUCT}</b><small>{BRAND}</small></div>
+      </div>
+      <div className="an-settings" style={{ marginTop: 12, textAlign: 'center', padding: 22 }}>
+        <div style={{ fontSize: 44, marginBottom: 8 }}>📱</div>
+        <h2 style={{ margin: '0 0 8px', fontSize: 22, color: 'var(--ice)' }}>هذا التطبيق مخصص للهواتف المحمولة فقط</h2>
+        <p className="an-note" style={{ fontSize: 14.5, marginBottom: 18 }}>
+          يرجى فتح الرابط من هاتفك المحمول (أندرويد أو آيفون) للاستخدام.
+        </p>
+        <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'start', borderTop: '1px solid rgba(0,212,255,.22)', paddingTop: 16 }}>
+          <b style={{ fontSize: 14, color: 'var(--cyan-400)' }}>🔐 دخول الإدارة (من اللابتوب)</b>
+          <input
+            type="password"
+            className="an-input"
+            placeholder="أدخل باسورد الإدارة"
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+            dir="ltr"
+          />
+          {err && <div style={{ color: 'var(--bad)', fontSize: 13 }}>{err}</div>}
+          <button type="submit" className="an-btn">دخول الإدارة</button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function Settings({ phone, stars, setStars, memos, setMemos }: { phone: string; stars: number; setStars: (n: number) => void; memos: number[]; setMemos: (v: number[]) => void }) {
+  const [open, setOpen] = useState(true);
   const [pack, setPackState] = useState(getPack());
+  if (!open) {
+    return <button type="button" className="an-link tiny" onClick={() => setOpen(true)}>🛡️ لوحة الإدارة</button>;
+  }
   return (
     <div className="an-settings">
       <div className="an-settings-head">
         <b>إدارة النظام (Admin)</b>
-        <button type="button" className="an-link tiny" onClick={onClose}>إغلاق</button>
+        <button type="button" className="an-link tiny" onClick={() => setOpen(false)}>تصغير</button>
       </div>
       <label className="an-field">
         <span>صوت المقاطع</span>
@@ -361,7 +407,7 @@ export function App() {
   const [stars, setStars, saved] = useLocalState<number>('an-stars.v1', 0);
   const [memos, setMemos] = useLocalState<number[]>('an-memo.v1', []);
   const [phone, setPhone] = useState<string | null>(() => loadActivation()?.phone ?? null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState<boolean>(() => hasAdminSession());
   const [view, setView] = useState<View>(null);
   const [qid, setQid] = useState(0);
   const sec = view && view.key !== 'quran' ? sections.find((s) => s.key === view.key) : undefined;
@@ -370,11 +416,15 @@ export function App() {
   useEffect(() => { warmAudioIndexes(); }, []);
   useEffect(() => {
     let alive = true;
-    const check = () => { verifyAdminToken(window.location.hash).then((ok) => { if (alive) setIsAdmin(ok); }); };
+    const check = () => { verifyAdminToken(window.location.hash).then((ok) => { if (alive && ok) setIsAdmin(true); }); };
     check();
     window.addEventListener('hashchange', check);
     return () => { alive = false; window.removeEventListener('hashchange', check); };
   }, []);
+
+  if (!isMobileDevice() && !isAdmin) {
+    return <div className="an-app" dir="rtl" lang="ar"><DesktopGate onUnlock={() => setIsAdmin(true)} /></div>;
+  }
 
   if (!phone) return <div className="an-app" dir="rtl" lang="ar"><Landing onUnlock={(p) => setPhone(p)} /></div>;
 
@@ -412,7 +462,7 @@ export function App() {
               </button>
             ))}
           </div>
-          {isAdmin && <Settings phone={phone} stars={stars} setStars={setStars} memos={memos} setMemos={setMemos} onClose={() => { setIsAdmin(false); history.replaceState(null, '', window.location.pathname + window.location.search); }} />}
+          {isAdmin && <Settings phone={phone} stars={stars} setStars={setStars} memos={memos} setMemos={setMemos} />}
           <div className="an-contact"><b>هل تحتاج مساعدة أو تريد المزيد من الدروس؟</b><Wa /></div>
           <footer className="an-foot">© {BRAND} · {TRAINER}</footer>
         </>

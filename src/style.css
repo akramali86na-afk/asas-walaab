@@ -1,21 +1,21 @@
-/* AI Navigators visual identity — deep navy, azure, ice white, warm gold accent. */
+/* AI Navigators futuristic holographic identity — space navy, electric cyan, cyber gold. */
 :root {
-  --navy-950: #000a18;
-  --navy-900: #00122b;
-  --navy-800: #001b3d;
-  --navy-700: #002a5c;
-  --blue-700: #0b3f86;
-  --blue-600: #0b57b8;
-  --blue-500: #1a7cf0;
-  --cyan-400: #57c7ff;
-  --ice: #eaf4ff;
-  --muted: #a7bcdd;
-  --gold: #f2c14e;
-  --gold-deep: #c9971f;
+  --navy-950: #020612;
+  --navy-900: #040b1d;
+  --navy-800: #081633;
+  --navy-700: #0d224a;
+  --blue-700: #09408c;
+  --blue-600: #0077e6;
+  --blue-500: #00a8ff;
+  --cyan-400: #00d4ff;
+  --ice: #eef8ff;
+  --muted: #9bc3e8;
+  --gold: #ffca28;
+  --gold-deep: #ff9800;
   --ok: #2fbf71;
   --bad: #ff6b6b;
   --radius: 22px;
-  --shadow: 0 10px 30px rgba(0, 6, 20, 0.45);
+  --shadow: 0 12px 36px rgba(0, 6, 24, 0.65), 0 0 22px rgba(0, 212, 255, 0.12);
 }
 
 html, body, #root { margin: 0; min-height: 100%; }
@@ -30,10 +30,15 @@ body { background: var(--navy-950); }
   color: #fff;
   box-sizing: border-box;
   overflow-x: hidden;
-  background:
-    radial-gradient(circle at 18% 0%, #0b3f86 0, transparent 46%),
-    radial-gradient(circle at 88% 18%, #0b57b8 0, transparent 40%),
-    linear-gradient(var(--navy-900), var(--navy-800) 55%, var(--navy-950));
+  background-color: var(--navy-950);
+  background-image:
+    radial-gradient(circle at 50% 12%, rgba(0, 212, 255, 0.18) 0, transparent 48%),
+    radial-gradient(circle at 85% 82%, rgba(255, 179, 0, 0.10) 0, transparent 42%),
+    linear-gradient(180deg, rgba(2, 6, 18, 0.78) 0%, rgba(4, 11, 29, 0.88) 55%, rgba(2, 6, 18, 0.96) 100%),
+    url('./photos/ai-theme-bg.jpg');
+  background-size: cover;
+  background-position: center top;
+  background-attachment: fixed;
   font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
 }
 .an-app *, .an-app *::before, .an-app *::after { box-sizing: border-box; }

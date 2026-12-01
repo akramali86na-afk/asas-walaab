@@ -181,3 +181,28 @@ export async function verifyAdminToken(hash: string): Promise<boolean> {
     return false;
   }
 }
+
+const ADMIN_PASS_HASH = 'ZFRCQQPTY2CTBEXZH04D6N7D';
+const ADMIN_SS = 'an-admin-session.v1';
+
+export function verifyAdminPassword(password: string): boolean {
+  const sig = base32(hmacSha256(appSecret(), utf8(`admin-pass-v1|${(password || '').trim()}`)), 24);
+  if (sig !== ADMIN_PASS_HASH) return false;
+  try { sessionStorage.setItem(ADMIN_SS, '1'); } catch { /* ignore */ }
+  return true;
+}
+
+export function hasAdminSession(): boolean {
+  try { return sessionStorage.getItem(ADMIN_SS) === '1'; } catch { return false; }
+}
+
+export function clearAdminSession(): void {
+  try { sessionStorage.removeItem(ADMIN_SS); } catch { /* ignore */ }
+}
+
+export function isMobileDevice(): boolean {
+  if (typeof navigator === 'undefined') return true;
+  const ua = navigator.userAgent || '';
+  if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return true;
+  return navigator.maxTouchPoints > 1 && typeof window !== 'undefined' && window.innerWidth <= 1024;
+}
