@@ -1,0 +1,159 @@
+// Phone-bound activation.
+//
+// How it works: the seller runs `node tools/gen-code.mjs 01012345678` and gets a
+// 10-character code. The code is a truncated HMAC-SHA-256 of the normalised phone
+// number, so it only unlocks that one number. The app re-derives it and compares.
+//
+// Honest limits (read this before selling):
+//  * The secret lives inside the shipped JS (obfuscated, not encrypted). A patient
+//    attacker can extract it and mint codes. This is a strong deterrent, not DRM.
+//  * Offline verification can never be stronger than that. Put `VERIFY_URL` below
+//    to a small server endpoint later and the app will ask it first.
+import { appSecret } from './activation-key';
+import { hmacSha256, base32, utf8 } from './sha256';
+
+const ACT_LS = 'an-activation.v1';
+const DEV_LS = 'an-device.v1';
+const TRY_LS = 'an-tries.v1';
+const CODE_LEN = 10;
+
+/** Optional server check. Leave empty to stay fully offline. */
+export const VERIFY_URL = '';
+
+export type Activation = { phone: string; code: string; device: string; at: string };
+
+const AR = '٠١٢٣٤٥٦٧٨٩';
+
+/** Accepts 01012345678, 1012345678, +201012345678, 0020..., Arabic-Indic digits. */
+export function normalizePhone(input: string): string | null {
+  let s = (input || '')
+    .replace(/[٠-٩]/g, (c) => String(AR.indexOf(c)))
+    .replace(/[^\d]/g, '');
+  if (s.startsWith('00')) s = s.slice(2);
+  if (s.startsWith('20')) s = s.slice(2);
+  if (s.length === 10 && s.startsWith('1')) s = '0' + s;
+  if (!/^01[0125]\d{8}$/.test(s)) return null;
+  return s;
+}
+
+export function formatCode(raw: string): string {
+  const s = (raw || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/[IL]/g, '1').replace(/O/g, '0');
+  if (s.length !== CODE_LEN) return s;
+  return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8, 10);
+}
+
+export function codeFor(phone: string): string {
+  const mac = hmacSha256(utf8(appSecret()), utf8('asboo-v1|' + phone));
+  return formatCode(base32(mac, CODE_LEN));
+}
+
+function sameCode(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+export function verifyCode(phone: string, codeInput: string): boolean {
+  if (!phone) return false;
+  const code = formatCode(codeInput);
+  if (code.length !== CODE_LEN + 2) return false;
+  return sameCode(codeFor(phone), code);
+}
+
+/* ---------- device identity ---------- */
+function randomId(): string {
+  try {
+    const b = new Uint8Array(16); crypto.getRandomValues(b);
+    return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  } catch {
+    return Math.random().toString(16).slice(2) + Date.now().toString(16);
+  }
+}
+
+export function deviceId(): string {
+  try {
+    let id = localStorage.getItem(DEV_LS);
+    if (!id) { id = randomId(); localStorage.setItem(DEV_LS, id); }
+    return id;
+  } catch { return 'no-storage'; }
+}
+
+/* ---------- persistence ---------- */
+export function loadActivation(): Activation | null {
+  try {
+    const raw = localStorage.getItem(ACT_LS);
+    if (!raw) return null;
+    const a = JSON.parse(raw) as Activation;
+    if (!a || !a.phone || !a.code) return null;
+    // binding: the record is only valid on the device that created it
+    if (a.device !== deviceId()) { localStorage.removeItem(ACT_LS); return null; }
+    if (!verifyCode(a.phone, a.code)) { localStorage.removeItem(ACT_LS); return null; }
+    return a;
+  } catch { return null; }
+}
+
+export function saveActivation(phone: string, code: string): Activation {
+  const a: Activation = { phone, code: formatCode(code), device: deviceId(), at: new Date().toISOString() };
+  try { localStorage.setItem(ACT_LS, JSON.stringify(a)); } catch { /* ignore */ }
+  return a;
+}
+
+export function clearActivation() {
+  try { localStorage.removeItem(ACT_LS); } catch { /* ignore */ }
+}
+
+export const maskedPhone = (p: string) => (p.length === 11 ? p.slice(0, 3) + '••••' + p.slice(-3) : p);
+
+/* ---------- brute-force throttling ---------- */
+type Tries = { n: number; until: number };
+function readTries(): Tries {
+  try { return JSON.parse(localStorage.getItem(TRY_LS) || '') as Tries; } catch { return { n: 0, until: 0 }; }
+}
+export function lockRemaining(): number {
+  const t = readTries();
+  return Math.max(0, Math.ceil((t.until - Date.now()) / 1000));
+}
+export function noteAttempt(ok: boolean) {
+  try {
+    if (ok) { localStorage.removeItem(TRY_LS); return; }
+    const t = readTries();
+    const n = (t.n || 0) + 1;
+    const until = n >= 5 ? Date.now() + 60_000 : 0;
+    localStorage.setItem(TRY_LS, JSON.stringify({ n: until ? 0 : n, until }));
+  } catch { /* ignore */ }
+}
+
+/* ---------- activation entry point ---------- */
+export type ActivateResult = { ok: boolean; activation?: Activation; error?: string };
+
+export async function activate(phoneInput: string, codeInput: string): Promise<ActivateResult> {
+  const wait = lockRemaining();
+  if (wait > 0) return { ok: false, error: `محاولات كثيرة. انتظر ${wait} ثانية وحاول تاني.` };
+  const phone = normalizePhone(phoneInput);
+  if (!phone) return { ok: false, error: 'رقم الموبايل مش صحيح. اكتبه بالشكل 01xxxxxxxxx.' };
+  const normalized = formatCode(codeInput);
+  if (normalized.length !== CODE_LEN + 2) return { ok: false, error: 'الكود لازم يكون ١٠ حروف/أرقام (مثال: A1B2-C3D4-EF).' };
+
+  if (VERIFY_URL) {
+    try {
+      const r = await fetch(VERIFY_URL, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ phone, code: normalized, device: deviceId() }),
+      });
+      const j = await r.json();
+      if (!j || j.valid !== true) { noteAttempt(false); return { ok: false, error: 'الكود غير صحيح أو منتهي. تواصل مع الدعم.' }; }
+      noteAttempt(true);
+      return { ok: true, activation: saveActivation(phone, normalized) };
+    } catch {
+      /* server unreachable: fall through to the offline check */
+    }
+  }
+
+  if (!verifyCode(phone, normalized)) {
+    noteAttempt(false);
+    return { ok: false, error: 'الكود مش مطابق للرقم ده. راجع الكود أو اطلبه من الدعم.' };
+  }
+  noteAttempt(true);
+  return { ok: true, activation: saveActivation(phone, normalized) };
+}
