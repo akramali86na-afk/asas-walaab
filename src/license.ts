@@ -157,3 +157,27 @@ export async function activate(phoneInput: string, codeInput: string): Promise<A
   noteAttempt(true);
   return { ok: true, activation: saveActivation(phone, normalized) };
 }
+
+/**
+ * Verifies an admin URL hash (`#admin=<ip>~<exp>~<sig>`) generated locally via
+ * `node tools/admin-link.mjs`. Requires valid HMAC signature, non-expired timestamp,
+ * and matching public IP address.
+ */
+export async function verifyAdminToken(hash: string): Promise<boolean> {
+  if (!hash || !hash.startsWith('#admin=')) return false;
+  const parts = hash.slice(7).split('~');
+  if (parts.length !== 3) return false;
+  const [ip, expStr, sig] = parts;
+  const exp = Number(expStr);
+  if (!ip || !Number.isFinite(exp) || Date.now() > exp) return false;
+  const expected = base32(hmacSha256(appSecret(), utf8(`admin-v1|${ip}|${expStr}`)), 16);
+  if (sig !== expected) return false;
+  try {
+    const r = await fetch('https://api.ipify.org?format=json', { cache: 'no-store' });
+    if (!r.ok) return false;
+    const j = await r.json();
+    return Boolean(j && j.ip === ip);
+  } catch {
+    return false;
+  }
+}

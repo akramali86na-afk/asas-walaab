@@ -7,7 +7,7 @@ import {
   canSpeak, say, speakClips, safeClips, sayItem, sayQ, playSurahAyah, preload,
   getPack, setPack, unlockAudio, OK_LINES, NO_LINES, randOf, Handle, warmAudioIndexes,
 } from './player';
-import { loadActivation, maskedPhone, clearActivation } from './license';
+import { loadActivation, maskedPhone, clearActivation, verifyAdminToken } from './license';
 import { Logo, Activation, DeviceBar } from './Activation';
 import { PRODUCT, BRAND, TRAINER, TAGLINE, WHATSAPP_URL } from './config';
 import brandImg from './photos/brand.jpg';
@@ -324,17 +324,13 @@ function SoundTest() {
   );
 }
 
-function Settings({ phone, stars, setStars, memos, setMemos }: { phone: string; stars: number; setStars: (n: number) => void; memos: number[]; setMemos: (v: number[]) => void }) {
-  const [open, setOpen] = useState(false);
+function Settings({ phone, stars, setStars, memos, setMemos, onClose }: { phone: string; stars: number; setStars: (n: number) => void; memos: number[]; setMemos: (v: number[]) => void; onClose: () => void }) {
   const [pack, setPackState] = useState(getPack());
-  if (!open) {
-    return <button type="button" className="an-link tiny" onClick={() => setOpen(true)}>⚙️ إعدادات</button>;
-  }
   return (
     <div className="an-settings">
       <div className="an-settings-head">
-        <b>إعدادات</b>
-        <button type="button" className="an-link tiny" onClick={() => setOpen(false)}>إغلاق</button>
+        <b>إدارة النظام (Admin)</b>
+        <button type="button" className="an-link tiny" onClick={onClose}>إغلاق</button>
       </div>
       <label className="an-field">
         <span>صوت المقاطع</span>
@@ -365,12 +361,20 @@ export function App() {
   const [stars, setStars, saved] = useLocalState<number>('an-stars.v1', 0);
   const [memos, setMemos] = useLocalState<number[]>('an-memo.v1', []);
   const [phone, setPhone] = useState<string | null>(() => loadActivation()?.phone ?? null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [view, setView] = useState<View>(null);
   const [qid, setQid] = useState(0);
   const sec = view && view.key !== 'quran' ? sections.find((s) => s.key === view.key) : undefined;
   const isQ = view?.key === 'quran';
 
   useEffect(() => { warmAudioIndexes(); }, []);
+  useEffect(() => {
+    let alive = true;
+    const check = () => { verifyAdminToken(window.location.hash).then((ok) => { if (alive) setIsAdmin(ok); }); };
+    check();
+    window.addEventListener('hashchange', check);
+    return () => { alive = false; window.removeEventListener('hashchange', check); };
+  }, []);
 
   if (!phone) return <div className="an-app" dir="rtl" lang="ar"><Landing onUnlock={(p) => setPhone(p)} /></div>;
 
@@ -408,7 +412,7 @@ export function App() {
               </button>
             ))}
           </div>
-          <Settings phone={phone} stars={stars} setStars={setStars} memos={memos} setMemos={setMemos} />
+          {isAdmin && <Settings phone={phone} stars={stars} setStars={setStars} memos={memos} setMemos={setMemos} onClose={() => { setIsAdmin(false); history.replaceState(null, '', window.location.pathname + window.location.search); }} />}
           <div className="an-contact"><b>هل تحتاج مساعدة أو تريد المزيد من الدروس؟</b><Wa /></div>
           <footer className="an-foot">© {BRAND} · {TRAINER}</footer>
         </>
