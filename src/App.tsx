@@ -9,7 +9,7 @@ import {
 } from './player';
 import {
   loadActivation, maskedPhone, clearActivation, verifyAdminToken,
-  verifyAdminPassword, hasAdminSession, isMobileDevice, VERIFY_URL,
+  verifyAdminPassword, hasAdminSession, isMobileDevice, VERIFY_URL, verifySession,
 } from './license';
 import { Logo, Activation, DeviceBar } from './Activation';
 import { PRODUCT, BRAND, TRAINER, TAGLINE, WHATSAPP_URL } from './config';
@@ -453,6 +453,12 @@ export function App() {
   const isQ = view?.key === 'quran';
 
   useEffect(() => { warmAudioIndexes(); }, []);
+  useEffect(() => {
+    if (!phone) return;
+    let alive = true;
+    verifySession(phone).then((ok) => { if (alive && !ok) setPhone(null); });
+    return () => { alive = false; };
+  }, [phone]);
   useEffect(() => {
     let alive = true;
     const check = () => { verifyAdminToken(window.location.hash).then((ok) => { if (alive && ok) setIsAdmin(true); }); };

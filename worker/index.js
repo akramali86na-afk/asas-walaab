@@ -73,6 +73,20 @@ export default {
       return new Response(JSON.stringify({ valid: false, reason: 'method_not_allowed' }), { status: 405, headers });
     }
 
+    if (url.pathname === '/check') {
+      const body = await request.json().catch(() => ({}));
+      const phone = String(body.phone || '').trim();
+      const device = String(body.device || '').trim();
+      if (!/^01[0125]\d{8}$/.test(phone) || !device) {
+        return new Response(JSON.stringify({ valid: false, reason: 'invalid_input' }), { status: 200, headers });
+      }
+      const existing = await env.ACTIVATIONS.get(phone, 'json');
+      if (!existing || existing.device !== device) {
+        return new Response(JSON.stringify({ valid: false, reason: 'revoked' }), { status: 200, headers });
+      }
+      return new Response(JSON.stringify({ valid: true }), { status: 200, headers });
+    }
+
     // Optional admin reset: POST /admin/reset with { phone } and Authorization: Bearer <APP_SECRET>
     if (url.pathname === '/admin/reset') {
       const auth = request.headers.get('Authorization') || '';

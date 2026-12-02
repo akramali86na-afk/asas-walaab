@@ -212,3 +212,24 @@ export function isMobileDevice(): boolean {
   if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return true;
   return navigator.maxTouchPoints > 1 && typeof window !== 'undefined' && window.innerWidth <= 1024;
 }
+
+export async function verifySession(phone: string): Promise<boolean> {
+  if (!VERIFY_URL || !phone) return true;
+  try {
+    const r = await fetch(`${VERIFY_URL.replace(/\/$/, '')}/check`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ phone, device: deviceId() }),
+      cache: 'no-store',
+    });
+    if (!r.ok) return true;
+    const j = await r.json();
+    if (j && j.valid === false) {
+      clearActivation();
+      return false;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
