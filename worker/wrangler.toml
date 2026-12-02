@@ -1,0 +1,10 @@
+name = "asas-walaab-verify"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+# Create KV namespace first in Cloudflare Dashboard or via:
+#   npx wrangler kv namespace create ACTIVATIONS
+# Then paste its id below:
+[[kv_namespaces]]
+binding = "ACTIVATIONS"
+id = "98963446912f487a88be62a785ebc933"

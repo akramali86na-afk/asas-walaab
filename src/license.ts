@@ -18,7 +18,7 @@ const TRY_LS = 'an-tries.v1';
 const CODE_LEN = 10;
 
 /** Optional server check. Leave empty to stay fully offline. */
-export const VERIFY_URL = '';
+export const VERIFY_URL = 'https://asas-walaab-verify.akramali86na.workers.dev';
 
 export type Activation = { phone: string; code: string; device: string; at: string };
 
@@ -142,11 +142,17 @@ export async function activate(phoneInput: string, codeInput: string): Promise<A
         body: JSON.stringify({ phone, code: normalized, device: deviceId() }),
       });
       const j = await r.json();
-      if (!j || j.valid !== true) { noteAttempt(false); return { ok: false, error: 'الكود غير صحيح أو منتهي. تواصل مع الدعم.' }; }
+      if (!j || j.valid !== true) {
+        noteAttempt(false);
+        const msg = j?.reason === 'used_on_another_device'
+          ? 'هذا الكود مستخدم بالفعل على هاتف آخر. تواصل مع الدعم.'
+          : 'الكود غير صحيح أو منتهي. تواصل مع الدعم.';
+        return { ok: false, error: msg };
+      }
       noteAttempt(true);
       return { ok: true, activation: saveActivation(phone, normalized) };
     } catch {
-      /* server unreachable: fall through to the offline check */
+      return { ok: false, error: 'تعذر الاتصال بخادم التفعيل. تأكد من الإنترنت وحاول مرة أخرى.' };
     }
   }
 
