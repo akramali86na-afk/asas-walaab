@@ -9,7 +9,7 @@ import {
 } from './player';
 import {
   loadActivation, maskedPhone, clearActivation, verifyAdminToken,
-  verifyAdminPassword, hasAdminSession, isMobileDevice,
+  verifyAdminPassword, hasAdminSession, isMobileDevice, VERIFY_URL,
 } from './license';
 import { Logo, Activation, DeviceBar } from './Activation';
 import { PRODUCT, BRAND, TRAINER, TAGLINE, WHATSAPP_URL } from './config';
@@ -366,6 +366,45 @@ function DesktopGate({ onUnlock }: { onUnlock: () => void }) {
   );
 }
 
+function LiveClockBtn() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const dateStr = now.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return (
+    <button type="button" className="an-tog" style={{ flex: '1 1 100%', cursor: 'default' }} title="يتجدد تلقائياً كل ثانية">
+      🕒 {dateStr} · {timeStr}
+    </button>
+  );
+}
+
+function SubscribersBtn() {
+  const [count, setCount] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
+  const load = () => {
+    if (!VERIFY_URL) return;
+    setLoading(true);
+    fetch(`${VERIFY_URL.replace(/\/$/, '')}/stats`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => { if (j && typeof j.count === 'number') setCount(j.count); })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  };
+  useEffect(() => {
+    load();
+    const id = setInterval(load, 15000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <button type="button" className="an-tog on" style={{ flex: '1 1 100%' }} onClick={load} title="اضغط للتحديث الفوري">
+      👥 عدد المشتركين: {count === null ? (loading ? '...' : '—') : arNum(count)}
+    </button>
+  );
+}
+
 function Settings({ phone, stars, setStars, memos, setMemos }: { phone: string; stars: number; setStars: (n: number) => void; memos: number[]; setMemos: (v: number[]) => void }) {
   const [open, setOpen] = useState(true);
   const [pack, setPackState] = useState(getPack());
@@ -377,6 +416,10 @@ function Settings({ phone, stars, setStars, memos, setMemos }: { phone: string; 
       <div className="an-settings-head">
         <b>إدارة النظام (Admin)</b>
         <button type="button" className="an-link tiny" onClick={() => setOpen(false)}>تصغير</button>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 10 }}>
+        <LiveClockBtn />
+        <SubscribersBtn />
       </div>
       <label className="an-field">
         <span>صوت المقاطع</span>

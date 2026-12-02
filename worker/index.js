@@ -13,7 +13,7 @@ function corsHeaders(origin) {
     : ALLOWED_ORIGIN;
   return {
     'Access-Control-Allow-Origin': allow,
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Content-Type': 'application/json; charset=utf-8',
   };
@@ -55,11 +55,23 @@ export default {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers });
     }
+
+    const url = new URL(request.url);
+
+    if (request.method === 'GET' && url.pathname === '/stats') {
+      let count = 0;
+      let cursor;
+      do {
+        const res = await env.ACTIVATIONS.list({ cursor });
+        count += res.keys.length;
+        cursor = res.list_complete ? undefined : res.cursor;
+      } while (cursor);
+      return new Response(JSON.stringify({ ok: true, count }), { status: 200, headers });
+    }
+
     if (request.method !== 'POST') {
       return new Response(JSON.stringify({ valid: false, reason: 'method_not_allowed' }), { status: 405, headers });
     }
-
-    const url = new URL(request.url);
 
     // Optional admin reset: POST /admin/reset with { phone } and Authorization: Bearer <APP_SECRET>
     if (url.pathname === '/admin/reset') {
