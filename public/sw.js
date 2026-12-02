@@ -1,7 +1,7 @@
 /* Service worker: makes the app installable and usable offline.
    - navigation: network first, fall back to the cached shell
    - assets/audio: cache first (audio is immutable per filename) */
-const VERSION = 'asboo-v3';
+const VERSION = 'asboo-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './brand/logo-192.png', './brand/logo-512.png', './brand/favicon-32.png'];
 
 self.addEventListener('install', (event) => {
