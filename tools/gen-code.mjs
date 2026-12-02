@@ -20,9 +20,10 @@ const AR = '٠١٢٣٤٥٦٧٨٩';
 function normalizePhone(input) {
   let s = String(input).replace(/[٠-٩]/g, (c) => String(AR.indexOf(c))).replace(/[^\d]/g, '');
   if (s.startsWith('00')) s = s.slice(2);
-  if (s.startsWith('20')) s = s.slice(2);
-  if (s.length === 10 && s.startsWith('1')) s = '0' + s;
-  return /^01[0125]\d{8}$/.test(s) ? s : null;
+  if (s.startsWith('20') && s.length === 12 && /^201[0125]\d{8}$/.test(s)) s = '0' + s.slice(2);
+  if (s.length === 10 && /^1[0125]\d{8}$/.test(s)) s = '0' + s;
+  if (/^01[0125]\d{8}$/.test(s)) return s;
+  return /^\d{8,15}$/.test(s) ? s : null;
 }
 
 function base32(buf, chars) {

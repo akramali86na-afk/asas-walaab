@@ -24,16 +24,17 @@ export type Activation = { phone: string; code: string; device: string; at: stri
 
 const AR = '٠١٢٣٤٥٦٧٨٩';
 
-/** Accepts 01012345678, 1012345678, +201012345678, 0020..., Arabic-Indic digits. */
+/** Accepts Egyptian (010/011/012/015) and international numbers (8-15 digits, with or without +/00, Arabic-Indic digits). */
 export function normalizePhone(input: string): string | null {
   let s = (input || '')
     .replace(/[٠-٩]/g, (c) => String(AR.indexOf(c)))
     .replace(/[^\d]/g, '');
   if (s.startsWith('00')) s = s.slice(2);
-  if (s.startsWith('20')) s = s.slice(2);
-  if (s.length === 10 && s.startsWith('1')) s = '0' + s;
-  if (!/^01[0125]\d{8}$/.test(s)) return null;
-  return s;
+  if (s.startsWith('20') && s.length === 12 && /^201[0125]\d{8}$/.test(s)) s = '0' + s.slice(2);
+  if (s.length === 10 && /^1[0125]\d{8}$/.test(s)) s = '0' + s;
+  if (/^01[0125]\d{8}$/.test(s)) return s;
+  if (/^\d{8,15}$/.test(s)) return s;
+  return null;
 }
 
 export function formatCode(raw: string): string {
@@ -103,7 +104,7 @@ export function clearActivation() {
   try { localStorage.removeItem(ACT_LS); } catch { /* ignore */ }
 }
 
-export const maskedPhone = (p: string) => (p.length === 11 ? p.slice(0, 3) + '••••' + p.slice(-3) : p);
+export const maskedPhone = (p: string) => (p.length >= 7 ? p.slice(0, 3) + '••••' + p.slice(-3) : p);
 
 /* ---------- brute-force throttling ---------- */
 type Tries = { n: number; until: number };
@@ -131,7 +132,7 @@ export async function activate(phoneInput: string, codeInput: string): Promise<A
   const wait = lockRemaining();
   if (wait > 0) return { ok: false, error: `محاولات كثيرة. انتظر ${wait} ثانية وحاول تاني.` };
   const phone = normalizePhone(phoneInput);
-  if (!phone) return { ok: false, error: 'رقم الموبايل مش صحيح. اكتبه بالشكل 01xxxxxxxxx.' };
+  if (!phone) return { ok: false, error: 'رقم الموبايل غير صحيح. أدخل رقمك الصحيح (مثال: 010xxxxxxxx أو +9665xxxxxxxx).' };
   const normalized = formatCode(codeInput);
   if (normalized.length !== CODE_LEN + 2) return { ok: false, error: 'الكود لازم يكون ١٠ حروف/أرقام (مثال: A1B2-C3D4-EF).' };
 

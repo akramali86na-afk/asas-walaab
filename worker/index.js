@@ -77,7 +77,7 @@ export default {
       const body = await request.json().catch(() => ({}));
       const phone = String(body.phone || '').trim();
       const device = String(body.device || '').trim();
-      if (!/^01[0125]\d{8}$/.test(phone) || !device) {
+      if (!/^\d{8,15}$/.test(phone) || !device) {
         return new Response(JSON.stringify({ valid: false, reason: 'invalid_input' }), { status: 200, headers });
       }
       const existing = await env.ACTIVATIONS.get(phone, 'json');
@@ -96,7 +96,7 @@ export default {
       }
       const body = await request.json().catch(() => ({}));
       const phone = String(body.phone || '').trim();
-      if (!/^01[0125]\d{8}$/.test(phone)) {
+      if (!/^\d{8,15}$/.test(phone)) {
         return new Response(JSON.stringify({ ok: false, error: 'bad_phone' }), { status: 400, headers });
       }
       await env.ACTIVATIONS.delete(phone);
@@ -114,7 +114,7 @@ export default {
     const code = String(body.code || '').trim().toUpperCase();
     const device = String(body.device || '').trim();
 
-    if (!/^01[0125]\d{8}$/.test(phone) || !device || device.length < 8) {
+    if (!/^\d{8,15}$/.test(phone) || !device || device.length < 8) {
       return new Response(JSON.stringify({ valid: false, reason: 'invalid_input' }), { status: 400, headers });
     }
 
