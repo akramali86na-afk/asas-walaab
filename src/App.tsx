@@ -152,11 +152,11 @@ function shuffle<T>(a: T[]) {
 }
 
 function qPrompt(sec: Sec, a: Item) {
-  if (sec.key === 'ar') return { text: `بأي حرف تبدأ كلمة (${a.word})؟`, speak: `الكلمة دي ${a.word}. بتبدأ بحرف إيه؟`, clip: [a.clip![1], 'q_starts'] };
-  if (sec.key === 'en') return { text: `${a.word} starts with which letter?`, speak: `${a.word}. Which letter does it start with?`, clip: a.clip && [a.clip[1].replace('en_f', 'en_w'), 'en_q'] };
-  if (sec.key === 'num') return { text: 'عُدّ النجوم. كم نجمة ترى؟', speak: 'عُدّ النجوم. شايف كام نجمة؟', clip: ['q_count'] };
-  if (sec.key === 'col') return { text: `أين اللون ${a.name}؟`, speak: `فين اللون ${a.name}؟`, clip: a.clip && ['q' + a.clip[0]] };
-  return { text: `أين ${a.name}؟`, speak: `فين ${a.name}؟`, clip: a.clip && ['q' + a.clip[0]] };
+  if (sec.key === 'ar') return { text: `بأي حرف تبدأ كلمة (${a.word})؟`, speak: `${a.word}. بأي حرف تبدأ هذه الكلمة؟`, clip: [a.clip![1], 'q_starts'] };
+  if (sec.key === 'en') return { text: `${a.word} starts with which letter?`, speak: `${a.word}. Which letter does it start with?`, clip: a.clip && [a.clip[1], 'en_q'] };
+  if (sec.key === 'num') return { text: 'عُدّ النجوم. كم نجمة ترى؟', speak: 'عُدّ النجوم. كم نجمة ترى؟', clip: ['q_count'] };
+  if (sec.key === 'col') return { text: `أين اللون ${a.name}؟`, speak: `أين اللون ${a.name}؟`, clip: a.clip && ['q' + a.clip[0]] };
+  return { text: `أين ${a.name}؟`, speak: `أين ${a.name}؟`, clip: a.clip && ['q' + a.clip[0]] };
 }
 
 function Quiz({ sec, onDone, onBack }: { sec: Sec; onDone: (stars: number) => void; onBack: () => void }) {

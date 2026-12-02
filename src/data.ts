@@ -13,9 +13,9 @@ export const arabic: Item[] = [
 
 const digits = ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '١٠'];
 const numNames = ['واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة'];
-export const numbers: Item[] = digits.map((d, i) => ({ id: 'n' + (i + 1), big: d, name: numNames[i], emoji: '⭐', count: i + 1, speak: ['واحد','اتنين','تلاتة','أربعة','خمسة','ستّة','سبعة','تمانية','تسعة','عشرة'][i], lang: 'ar-EG' as const }));
+export const numbers: Item[] = digits.map((d, i) => ({ id: 'n' + (i + 1), big: d, name: numNames[i], emoji: '⭐', count: i + 1, speak: numNames[i], lang: 'ar-EG' as const }));
 
-const en = (l: string, word: string, emoji: string): Item => ({ id: 'en' + l, big: l, name: l, word, emoji, speak: `${l}. ${l} for ${word}`, lang: 'en-US' });
+const en = (l: string, word: string, emoji: string): Item => ({ id: 'en' + l, big: l, name: l, word, emoji, speak: `${l}. ${word}`, lang: 'en-US' });
 export const english: Item[] = [
   en('A', 'Apple', '🍎'), en('B', 'Ball', '⚽'), en('C', 'Cat', '🐱'), en('D', 'Dog', '🐶'), en('E', 'Egg', '🥚'), en('F', 'Fish', '🐟'),
   en('G', 'Grapes', '🍇'), en('H', 'Hat', '🎩'), en('I', 'Ice cream', '🍦'), en('J', 'Juice', '🧃'), en('K', 'Kite', '🪁'), en('L', 'Lion', '🦁'),
@@ -40,4 +40,4 @@ arabic.forEach((it, i) => { it.clip = ['ar_l' + p2(i + 1), 'ar_w' + p2(i + 1)]; 
 numbers.forEach((it, i) => { it.clip = ['num' + p2(i + 1)]; });
 colors.forEach((it, i) => { it.clip = ['col' + p2(i + 1)]; });
 shapes.forEach((it, i) => { it.clip = ['shp' + p2(i + 1)]; });
-english.forEach((it, i) => { it.clip = ['en_l' + p2(i + 1), 'en_f' + p2(i + 1)]; });
+english.forEach((it, i) => { it.clip = ['en_l' + p2(i + 1), 'en_w' + p2(i + 1)]; });

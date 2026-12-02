@@ -2,7 +2,7 @@
   "id": "v3",
   "engine": "edge-tts",
   "voices": {
-    "ar": "ar-EG-SalmaNeural",
+    "ar": "ar-SA-ZariyahNeural",
     "en": "en-US-JennyNeural"
   },
   "count": 184
