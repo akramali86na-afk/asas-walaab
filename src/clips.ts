@@ -198,5 +198,5 @@ export const VOICE_PACKS: VoicePack[] = [
 export const DEFAULT_PACK = 'v3';
 export const clipUrl = (key: string, pack: string) => {
   const p = VOICE_PACKS.find((x) => x.id === pack) || VOICE_PACKS.find((x) => x.id === DEFAULT_PACK)!;
-  return BASE + p.base + key + '.mp3';
+  return BASE + p.base + key + '.mp3?v=5';
 };
