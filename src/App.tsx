@@ -417,10 +417,6 @@ function Settings({ phone, stars, setStars, memos, setMemos }: { phone: string; 
         <b>إدارة النظام (Admin)</b>
         <button type="button" className="an-link tiny" onClick={() => setOpen(false)}>تصغير</button>
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 10 }}>
-        <LiveClockBtn />
-        <SubscribersBtn />
-      </div>
       <label className="an-field">
         <span>صوت المقاطع</span>
         <select
@@ -487,6 +483,10 @@ export function App() {
 
       {!sec && !isQ && (
         <>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, margin: '8px 0 12px' }}>
+            <LiveClockBtn />
+            <SubscribersBtn />
+          </div>
           <p className="an-hello">أهلاً بالبطل الصغير! ماذا نتعلم اليوم؟ ✨</p>
           <button type="button" className="an-quran" onClick={() => setView({ key: 'quran' })}>
             <span className="an-qi">📖</span>
